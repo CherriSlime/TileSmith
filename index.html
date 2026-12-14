@@ -480,8 +480,10 @@ canvas.addEventListener('pointerdown',e=>{
   if(mode!=='edit') return;
   e.preventDefault();
   try{ canvas.setPointerCapture(e.pointerId); }catch(x){}
-  painting=true; eraseStroke=(e.button===2)||tool==='erase';
-  const c=cellFromEvent(e); paintAt(c.tx,c.ty); lastCell=c; hover=c;
+  eraseStroke=(e.button===2)||tool==='erase';
+  const c=cellFromEvent(e); hover=c;
+  if(tool==='fill'||tool==='picker'){paintAt(c.tx,c.ty);return;}
+  painting=true; paintAt(c.tx,c.ty); lastCell=c;
 });
 canvas.addEventListener('pointermove',e=>{
   if(mode!=='edit') return;

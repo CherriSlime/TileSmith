@@ -99,6 +99,8 @@ textarea{width:100%;min-height:92px;font:12px/1.4 ui-monospace,Menlo,Consolas,mo
       <span class="row editonly" role="group" aria-label="Tool">
         <button id="toolDraw" class="btn" type="button" aria-pressed="true">Draw</button>
         <button id="toolErase" class="btn" type="button" aria-pressed="false">Erase</button>
+        <button id="toolFill" class="btn" type="button" aria-pressed="false">Fill</button>
+        <button id="toolPicker" class="btn" type="button" aria-pressed="false">Picker</button>
       </span>
       <label class="sel editonly" for="selLen">Length
         <select id="selLen">
@@ -126,6 +128,7 @@ textarea{width:100%;min-height:92px;font:12px/1.4 ui-monospace,Menlo,Consolas,mo
     </div>
 
     <div class="row editonly">
+      <button id="btnValidate" class="btn" type="button">Check course</button>
       <button id="btnSample" class="btn" type="button">Load sample course</button>
       <button id="btnClear" class="btn" type="button">Clear course</button>
     </div>
@@ -150,12 +153,13 @@ textarea{width:100%;min-height:92px;font:12px/1.4 ui-monospace,Menlo,Consolas,mo
 
 /* ---------- constants ---------- */
 const TS=32, ROWS=15, VW=640, VH=480;
-const T={EMPTY:0,GROUND:1,BRICK:2,QUESTION:3,HARD:4,SPIKE:5,COIN:6,SPRING:7,GOAL:8,START:9,SLIME:10,BAT:11,PLANK:12,USED:13};
-const SOLID=new Set([1,2,3,4,7,13]);
+const T={EMPTY:0,GROUND:1,BRICK:2,QUESTION:3,HARD:4,SPIKE:5,COIN:6,SPRING:7,GOAL:8,START:9,SLIME:10,BAT:11,PLANK:12,USED:13,CHECKPOINT:14,WATER:15,CRUMBLE:16,MUSHROOM:17,TURTLE:18};
+const SOLID=new Set([1,2,3,4,7,13,16]);
 const PALETTE=[
   {g:'Terrain',items:[[1,'Ground'],[2,'Brick'],[3,'Surprise'],[4,'Steel'],[12,'Plank']]},
   {g:'Items',items:[[6,'Coin'],[7,'Spring'],[5,'Spikes']]},
-  {g:'Enemies',items:[[10,'Slime'],[11,'Bat']]},
+  {g:'Enemies',items:[[10,'Slime'],[11,'Bat'],[18,'Turtle']]},
+  {g:'Special',items:[[14,'Checkpoint'],[15,'Water'],[16,'Crumble'],[17,'Mushroom']]},
   {g:'Course',items:[[9,'Start'],[8,'Goal']]}
 ];
 const THEMES={
@@ -307,6 +311,16 @@ function drawTile(c,id,x,y,s,o){
       c.beginPath(); c.moveTo(22,12); c.lineTo(21,5); c.lineTo(17,10); c.closePath(); c.fill();
       c.fillStyle='#ffe14a'; c.beginPath(); c.arc(13,16,2,0,6.283); c.arc(19,16,2,0,6.283); c.fill();
       break; }
+    case 14:
+      c.fillStyle='#4c566e'; c.fillRect(5,27,22,5); c.fillStyle='#e9eef7'; c.fillRect(9,3,3,25); c.fillStyle='#ff6a2b'; c.beginPath(); c.moveTo(12,4); c.lineTo(29,9); c.lineTo(12,15); c.closePath(); c.fill(); break;
+    case 15:
+      c.fillStyle='#238acb'; c.fillRect(0,0,32,32); c.fillStyle='rgba(180,240,255,.65)'; c.fillRect(0,5+Math.sin(t*3)*2,32,3); break;
+    case 16:
+      c.fillStyle='#bd9563'; c.fillRect(0,0,32,32); c.fillStyle='#80552f'; c.fillRect(0,9,32,3); c.fillRect(14,0,3,9); c.fillRect(6,12,3,20); c.fillRect(25,12,3,20); break;
+    case 17:
+      c.fillStyle='#e84d65'; c.beginPath(); c.arc(16,12,11,Math.PI,0); c.fill(); c.fillStyle='#fff'; c.fillRect(8,11,5,4); c.fillRect(20,11,5,4); c.fillStyle='#f4dfb8'; c.fillRect(8,20,16,8); break;
+    case 18:
+      c.fillStyle='#3c9c58'; rr(c,2,9,28,19,8); c.fill(); c.strokeStyle='#205a36'; c.lineWidth=2; c.stroke(); c.fillStyle='#fff'; c.fillRect(9,14,5,6); c.fillRect(20,14,5,6); c.fillStyle='#17203b'; c.fillRect(11,16,2,3); c.fillRect(22,16,2,3); break;
     case 12:
       c.fillStyle='#b98250'; c.fillRect(0,0,32,10);
       c.fillStyle='#8f5f33'; c.fillRect(0,8,32,2); c.fillRect(10,0,2,8); c.fillRect(22,0,2,8);
@@ -374,7 +388,7 @@ function decode(str){
   const g=new Uint8Array(o.c*ROWS); let p=0;
   for(let i=0;i<o.d.length;i+=2){
     const v=o.d[i], n=o.d[i+1];
-    if(!Number.isInteger(v)||v<0||v>13||!Number.isInteger(n)||n<0||p+n>g.length) throw new Error('bad');
+    if(!Number.isInteger(v)||v<0||v>18||!Number.isInteger(n)||n<0||p+n>g.length) throw new Error('bad');
     g.fill(v,p,p+n); p+=n;
   }
   if(p!==g.length) throw new Error('bad');
@@ -508,6 +522,8 @@ function refreshTools(){
   document.querySelectorAll('.tile-btn').forEach(b=>b.setAttribute('aria-pressed',String(tool==='draw'&&Number(b.dataset.tile)===cur)));
   $('toolDraw').setAttribute('aria-pressed',String(tool==='draw'));
   $('toolErase').setAttribute('aria-pressed',String(tool==='erase'));
+  $('toolFill').setAttribute('aria-pressed',String(tool==='fill'));
+  $('toolPicker').setAttribute('aria-pressed',String(tool==='picker'));
 }
 
 /* ---------- physics ---------- */
@@ -566,7 +582,7 @@ function overlap(a,b,inset){
 
 /* ---------- play state ---------- */
 function makeEnemy(id,tx,ty){
-  if(id===T.SLIME) return {type:id,x:tx*TS+3,y:ty*TS+10,w:26,h:22,vx:0,vy:0,dir:-1,awake:false,dead:false,timer:0,ground:false};
+  if(id===T.SLIME||id===T.TURTLE) return {type:id,x:tx*TS+3,y:ty*TS+10,w:26,h:22,vx:0,vy:0,dir:-1,awake:false,dead:false,timer:0,ground:false};
   return {type:id,x:tx*TS+3,y:ty*TS+7,baseY:ty*TS+7,w:26,h:18,vx:0,vy:0,dir:-1,awake:false,dead:false,timer:0,t:tx*7};
 }
 function buildPlay(){
@@ -575,11 +591,11 @@ function buildPlay(){
     const i=ty*cols+tx, id=g[i];
     if(id===T.START){ start={tx:tx,ty:ty}; g[i]=0; }
     else if(id===T.GOAL){ goal={x:tx*TS+10,y:(ty-2)*TS,w:12,h:3*TS}; }
-    else if(id===T.SLIME||id===T.BAT){ g[i]=0; enemies.push(makeEnemy(id,tx,ty)); }
+    else if(id===T.SLIME||id===T.BAT||id===T.TURTLE){ g[i]=0; enemies.push(makeEnemy(id,tx,ty)); }
   }
   if(!start) return null;
   const p={x:start.tx*TS+5,y:start.ty*TS+TS-28,w:22,h:28,vx:0,vy:0,face:1,ground:true,coyote:0,buf:0,jumping:false,walk:0,prevBottom:0,landId:0};
-  return {grid:g,enemies:enemies,goal:goal,p:p,cam:Math.max(0,Math.min(cols*TS-VW,p.x-VW*0.3)),
+  return {grid:g,enemies:enemies,goal:goal,p:p,spawn:{x:p.x,y:p.y},checkpoint:false,cam:Math.max(0,Math.min(cols*TS-VW,p.x-VW*0.3)),
           coins:0,frames:0,t:0,state:'run',deadT:0,winT:0,particles:[],bumps:[]};
 }
 function spawn(type,x,y,n,col){
@@ -622,6 +638,7 @@ function winGame(){
 }
 function updatePlayer(){
   const p=P.p, g=P.grid;
+  if(p.power>0){p.power--;if(p.power===0){p.w=22;p.h=28;}}
   const dir=(keys.right?1:0)-(keys.left?1:0);
   const max=keys.run?5.2:3.6, acc=p.ground?0.5:0.3;
   if(dir){
@@ -645,6 +662,7 @@ function updatePlayer(){
   moveX(p,g);
   if(p.x<0){ p.x=0; p.vx=0; }
   moveY(p,g,true);
+  if(p.ground&&p.landId===T.CRUMBLE){ const tx=Math.floor((p.x+p.w/2)/TS), ty=Math.floor((p.y+p.h+1)/TS), ci=ty*cols+tx; if(P.grid[ci]===T.CRUMBLE) P.grid[ci]=0; }
   if(p.ground&&p.landId===T.SPRING){ p.vy=-16.5; p.ground=false; p.jumping=false; sfx('spring'); }
   if(p.ground) p.walk+=Math.abs(p.vx)*0.14;
   if(p.y>ROWS*TS+40){ killPlayer(); return; }
@@ -653,6 +671,9 @@ function updatePlayer(){
   for(let ty=y0;ty<=y1;ty++) for(let tx=x0;tx<=x1;tx++){
     const i=ty*cols+tx, id=g[i];
     if(id===T.COIN){ g[i]=0; P.coins++; spawn('spark',tx*TS+16,ty*TS+16,6,'#ffd23f'); sfx('coin'); }
+    else if(id===T.MUSHROOM){ g[i]=0; p.w=28; p.h=36; p.y-=8; p.power=900; spawn('spark',tx*TS+16,ty*TS+16,12,'#e84d65'); sfx('win'); }
+    else if(id===T.CHECKPOINT){ P.spawn={x:tx*TS+5,y:ty*TS+TS-28}; P.checkpoint=true; g[i]=0; setStatus('Checkpoint activated. Falls will restart here.'); }
+    else if(id===T.WATER){ killPlayer(); return; }
     else if(id===T.SPIKE){
       const sr={x:tx*TS+3,y:ty*TS+14,w:26,h:18};
       if(overlap({x:p.x+4,y:p.y+6,w:p.w-8,h:p.h-6},sr)){ killPlayer(); return; }
@@ -667,8 +688,8 @@ function updateEnemies(){
     if(!e.awake){
       if(e.x+e.w>P.cam-64&&e.x<P.cam+VW+64) e.awake=true; else continue;
     }
-    if(e.type===T.SLIME){
-      e.vy=Math.min(13,e.vy+0.62); e.vx=e.dir*0.9;
+    if(e.type===T.SLIME||e.type===T.TURTLE){
+      e.vy=Math.min(13,e.vy+0.62); e.vx=e.dir*(e.type===T.TURTLE?1.25:0.9);
       moveX(e,g); if(e.hitX) e.dir*=-1;
       moveY(e,g,false);
       if(e.ground){
@@ -706,7 +727,7 @@ function step(){
   if(P.state==='dead'){
     const p=P.p; p.vy+=0.5; p.y+=p.vy; P.deadT++;
     updateParticles();
-    if(P.deadT>80) restartPlay();
+    if(P.deadT>80){ const q=P.spawn||{x:P.p.x,y:P.p.y}; P.p={x:q.x,y:q.y,w:22,h:28,vx:0,vy:0,face:1,ground:false,coyote:0,buf:0,jumping:false,walk:0,prevBottom:0,landId:0}; P.state='run'; P.deadT=0; P.cam=Math.max(0,Math.min(cols*TS-VW,P.p.x-VW*.3)); }
     return;
   }
   if(P.state==='won'){ P.winT++; updateParticles(); return; }
@@ -754,7 +775,7 @@ function render(){
   }else{
     for(const e of P.enemies){
       if(e.x+e.w<cam-40||e.x>cam+VW+40) continue;
-      const ox=e.type===T.SLIME?-3:-3, oy=e.type===T.SLIME?-10:-7;
+      const ox=-3, oy=e.type===T.SLIME||e.type===T.TURTLE?-10:-7;
       drawTile(c,e.type,e.x+ox,e.y+oy,TS,{t:now+e.x*0.01,squash:e.dead,dir:e.dir});
     }
     const p=P.p;
@@ -778,6 +799,7 @@ function drawHud(c){
   const s=Math.floor(P.frames/60);
   label(c,Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),VW/2,19,'center');
   label(c,'Falls '+deaths,VW-12,19,'right');
+  if(P.checkpoint){c.font='700 12px "DM Sans",sans-serif';label(c,'CHECKPOINT',VW/2,43,'center');}
   if(P.state==='won'&&P.winT>20){
     c.fillStyle='rgba(10,16,40,.62)'; c.fillRect(0,150,VW,170);
     c.font='700 40px "Pixelify Sans","Trebuchet MS",system-ui,sans-serif';
@@ -866,6 +888,9 @@ $('btnPlay').addEventListener('click',()=>{ if(mode==='edit') startPlay(); else 
 $('btnRestart').addEventListener('click',()=>{ restartPlay(); try{ canvas.focus({preventScroll:true}); }catch(e){} });
 $('toolDraw').addEventListener('click',()=>{ tool='draw'; refreshTools(); });
 $('toolErase').addEventListener('click',()=>{ tool='erase'; refreshTools(); });
+$('toolFill').addEventListener('click',()=>{ tool='fill'; refreshTools(); });
+$('toolPicker').addEventListener('click',()=>{ tool='picker'; refreshTools(); });
+$('btnValidate').addEventListener('click',()=>{const a=grid.indexOf(T.START),b=grid.indexOf(T.GOAL);const n=grid.filter(v=>v===T.COIN).length;const issues=[];if(a<0)issues.push('missing Start');if(b<0)issues.push('missing Goal');if(a>=0&&b>=0&&b<=a)issues.push('Goal should be right of Start');setStatus(issues.length?'Course check: '+issues.join('; ')+'.':'Course check passed: '+n+' coins. Play-test the route to confirm it is beatable.');});
 $('selLen').addEventListener('change',e=>resize(Number(e.target.value)));
 $('selTheme').addEventListener('change',e=>{ theme=e.target.value; scheduleSave(); });
 $('cam').addEventListener('input',e=>{ editCam=Number(e.target.value); syncSlider(); });

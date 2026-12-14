@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TileSmith — Level Maker</title>
+<style>
+:root{color-scheme:dark;--bg:#11151d;--panel:#1b2330;--panel2:#252f3e;--line:#39485d;--text:#edf3fb;--muted:#9eacbf;--accent:#f2bd55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,sans-serif}
+header{height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#171e29;border-bottom:1px solid var(--line)}
+.brand{font-size:20px;font-weight:800;letter-spacing:.3px}.brand span{color:var(--accent)}.top-actions,.toolbar,.tools{display:flex;gap:8px;align-items:center}
+button,.file-button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:7px;padding:8px 12px;font:inherit;cursor:pointer}
+button:hover,.file-button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#211a0c;border-color:var(--accent);font-weight:750}button.active{outline:2px solid var(--accent);border-color:var(--accent)}
+main{display:grid;grid-template-columns:220px minmax(0,1fr) 230px;gap:14px;padding:14px;max-width:1600px;margin:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px;min-width:0}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 0 12px}
+.palette{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile{display:flex;align-items:center;gap:8px;text-align:left;padding:8px;font-size:12px}.swatch{width:22px;height:22px;border-radius:4px;border:1px solid #ffffff44;flex:none}
+.tile.selected{outline:2px solid var(--accent);border-color:var(--accent)}
+.center{min-width:0}.toolbar{justify-content:space-between;margin-bottom:10px;flex-wrap:wrap}.tools{flex-wrap:wrap}
+.stage-wrap{background:#0b1018;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:crosshair;touch-action:none}
+.hint{color:var(--muted);font-size:12px;margin:10px 2px 0}.field{display:grid;gap:5px;margin-bottom:12px}.field label{color:var(--muted);font-size:12px}.field input{width:100%;background:#101722;border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--text)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:#121a25;padding:9px;border-radius:7px}.stat b{display:block;font-size:18px}.stat small{color:var(--muted)}
+#status{color:var(--muted);font-size:12px;min-height:18px;margin-top:10px}
+footer{text-align:center;color:var(--muted);padding:12px 20px 22px;font-size:12px}
+@media(max-width:1000px){main{grid-template-columns:190px minmax(0,1fr)}.right-panel{grid-column:1/-1}.right-panel .stats{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:650px){header{padding:0 12px}.top-actions button{padding:7px}.brand{font-size:17px}main{grid-template-columns:1fr;padding:9px}.palette{grid-template-columns:repeat(3,1fr)}.right-panel{grid-column:auto}.right-panel .stats{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="brand">Tile<span>Smith</span></div><div class="top-actions"><button id="saveBtn">Save</button><button id="loadBtn">Load</button><button id="exportBtn">Export JSON</button><label class="file-button">Import JSON<input id="importInput" type="file" accept=".json,application/json" hidden></label></div></header>
+<main>
+<aside class="panel"><h2>Tile palette</h2><div class="palette" id="palette"></div><p class="hint">Choose a tile, then click or drag on the grid to paint. Right-click to erase.</p><hr style="border:0;border-top:1px solid var(--line);margin:15px 0"><h2>Editor tools</h2><div class="tools"><button id="brushBtn" class="active">Brush</button><button id="eraseBtn">Eraser</button><button id="spawnBtn">Set spawn</button></div></aside>
+<section class="center"><div class="toolbar"><div class="tools"><button id="editorBtn" class="active">Editor</button><button id="playBtn" class="primary">▶ Play test</button></div><div class="tools"><button id="clearBtn">Clear level</button><button id="resetBtn">New level</button></div></div><div class="stage-wrap"><canvas id="game" width="960" height="576" aria-label="TileSmith level canvas"></canvas></div><div class="hint" id="helpText">Editor: click and drag to place tiles. Select Play test to try your level.</div><div id="status" role="status"></div></section>
+<aside class="panel right-panel"><h2>Level settings</h2><div class="field"><label for="levelName">Level name</label><input id="levelName" value="My First Level" maxlength="48"></div><div class="field"><label for="levelWidth">Grid width (tiles)</label><input id="levelWidth" type="number" min="12" max="60" value="30"></div><div class="field"><label for="levelHeight">Grid height (tiles)</label><input id="levelHeight" type="number" min="10" max="30" value="18"></div><button id="resizeBtn">Resize grid</button><hr style="border:0;border-top:1px solid var(--line);margin:15px 0"><h2>Level overview</h2><div class="stats"><div class="stat"><b id="tileCount">0</b><small>Placed tiles</small></div><div class="stat"><b id="coinCount">0</b><small>Coins</small></div><div class="stat"><b id="hazardCount">0</b><small>Hazards</small></div><div class="stat"><b id="sizeLabel">30 × 18</b><small>Grid size</small></div></div><hr style="border:0;border-top:1px solid var(--line);margin:15px 0"><h2>Controls</h2><p class="hint">Move: A / D or ← / →<br>Jump: W, ↑, or Space<br>Restart: R<br>Return to editor: Escape</p></aside>
+</main><footer>TileSmith prototype · Build levels, test them, and share them as JSON.</footer>
+<script>
+(()=>{
+const TILE=32,canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const definitions=[
+{id:'ground',name:'Ground',color:'#7a5136',edge:'#b88655'},
+{id:'brick',name:'Brick',color:'#b6533d',edge:'#e17b5e'},
+{id:'question',name:'Question',color:'#e8ad35',edge:'#ffe080'},
+{id:'stone',name:'Stone',color:'#788594',edge:'#aeb9c6'},
+{id:'pipe',name:'Pipe',color:'#369b55',edge:'#77d58b'},
+{id:'coin',name:'Coin',color:'#f5cf45',edge:'#fff0a0'},
+{id:'spike',name:'Spikes',color:'#c6d0dc',edge:'#ffffff'},
+{id:'lava',name:'Lava',color:'#e85b32',edge:'#ffb04e'}
+];
+let width=30,height=18,grid=[],selected='ground',tool='brush',mode='editor',pointerDown=false;
+let spawn={x:2,y:height-3},player=null,cameraX=0,keys={},collected=new Set(),levelName='My First Level';
+const $=id=>document.getElementById(id);
+function blank(w,h){return Array.from({length:h},()=>Array(w).fill(null))}
+function init(){grid=blank(width,height);for(let x=0;x<width;x++)grid[height-1][x]='ground';for(let x=0;x<7;x++)grid[height-2][x]='ground';grid[height-5][7]='question';grid[height-5][8]='brick';grid[height-5][9]='question';grid[height-2][12]='pipe';grid[height-2][13]='pipe';grid[height-2][14]='pipe';grid[height-2][18]='spike';grid[height-2][19]='spike';grid[height-4][22]='coin';grid[height-6][23]='coin';spawn={x:2,y:height-3};draw();updateStats()}
+function tileDef(id){return definitions.find(t=>t.id===id)}
+function drawTile(id,x,y){const d=tileDef(id);if(!d)return;const px=x*TILE-cameraX,py=y*TILE;
+ctx.fillStyle=d.color;ctx.fillRect(px+1,py+1,TILE-2,TILE-2);ctx.strokeStyle=d.edge;ctx.lineWidth=2;ctx.strokeRect(px+2,py+2,TILE-4,TILE-4);
+if(id==='brick'){ctx.strokeStyle='#512d2a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px+2,py+16);ctx.lineTo(px+30,py+16);ctx.moveTo(px+16,py+2);ctx.lineTo(px+16,py+16);ctx.moveTo(px+8,py+16);ctx.lineTo(px+8,py+30);ctx.moveTo(px+24,py+16);ctx.lineTo(px+24,py+30);ctx.stroke()}
+if(id==='question'){ctx.fillStyle='#5a3913';ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillText('?',px+16,py+24)}
+if(id==='coin'){ctx.fillStyle='#fff1a3';ctx.beginPath();ctx.ellipse(px+16,py+16,7,11,0,0,Math.PI*2);ctx.fill()}
+if(id==='spike'){ctx.fillStyle='#e9eef4';ctx.beginPath();ctx.moveTo(px+2,py+29);ctx.lineTo(px+10,py+5);ctx.lineTo(px+17,py+29);ctx.lineTo(px+24,py+5);ctx.lineTo(px+30,py+29);ctx.fill()}
+if(id==='lava'){ctx.fillStyle='#ffb04e';ctx.fillRect(px+3,py+4,26,5)}
+if(id==='pipe'){ctx.fillStyle='#23713c';ctx.fillRect(px+3,py+2,26,7);ctx.fillRect(px+7,py+9,18,21)}
+}
+function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);const sky=ctx.createLinearGradient(0,0,0,canvas.height);sky.addColorStop(0,'#80c8ee');sky.addColorStop(1,'#d9f0ff');ctx.fillStyle=sky;ctx.fillRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle='#ffffff55';for(let i=0;i<5;i++){let x=((i*230-cameraX*.25)%(canvas.width+120)+canvas.width+120)%(canvas.width+120)-60;ctx.beginPath();ctx.arc(x,80+i%2*55,22,0,7);ctx.arc(x+24,75+i%2*55,28,0,7);ctx.arc(x+52,84+i%2*55,19,0,7);ctx.fill()}
+for(let y=0;y<height;y++)for(let x=0;x<width;x++){const id=grid[y][x];if(id==='coin'&&mode==='play'&&collected.has(x+','+y))continue;if(id)drawTile(id,x,y)}
+if(mode==='editor'){ctx.strokeStyle='#ffffff22';ctx.lineWidth=1;for(let x=0;x<=width;x++){let px=x*TILE-cameraX;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,height*TILE);ctx.stroke()}for(let y=0;y<=height;y++){ctx.beginPath();ctx.moveTo(0,y*TILE);ctx.lineTo(canvas.width,y*TILE);ctx.stroke()}
+ctx.fillStyle='#e64d43';ctx.fillRect(spawn.x*TILE-cameraX+8,spawn.y*TILE+3,16,26);ctx.fillStyle='#fff';ctx.fillRect(spawn.x*TILE-cameraX+11,spawn.y*TILE+8,4,4);ctx.fillRect(spawn.x*TILE-cameraX+20,spawn.y*TILE+8,4,4);
+}else if(player){ctx.fillStyle='#d94737';ctx.fillRect(player.x-cameraX,player.y,player.w,player.h);ctx.fillStyle='#fff';ctx.fillRect(player.x-cameraX+6,player.y+7,5,5);ctx.fillRect(player.x-cameraX+17,player.y+7,5,5);ctx.fillStyle='#392c36';ctx.fillRect(player.x-cameraX+5,player.y+19,17,4)}
+}
+function cellFromEvent(e){const r=canvas.getBoundingClientRect();return{x:Math.floor((e.clientX-r.left)*canvas.width/r.width/TILE),y:Math.floor((e.clientY-r.top)*canvas.height/r.height/TILE)}}
+function paint(e){if(mode!=='editor')return;const p=cellFromEvent(e);if(p.x<0||p.y<0||p.x>=width||p.y>=height)return;if(tool==='spawn'){spawn={x:p.x,y:p.y};tool='brush';$('spawnBtn').classList.remove('active')}else grid[p.y][p.x]=tool==='erase'?null:selected;draw();updateStats()}
+canvas.addEventListener('pointerdown',e=>{pointerDown=true;canvas.setPointerCapture(e.pointerId);if(e.button===2){tool='erase'}paint(e)});
+canvas.addEventListener('pointermove',e=>{if(pointerDown)paint(e)});canvas.addEventListener('pointerup',()=>pointerDown=false);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+function renderPalette(){$('palette').innerHTML='';definitions.forEach(d=>{const b=document.createElement('button');b.className='tile'+(selected===d.id?' selected':'');b.innerHTML='<span class="swatch" style="background:'+d.color+'"></span>'+d.name;b.onclick=()=>{selected=d.id;tool='brush';$('brushBtn').classList.add('active');$('eraseBtn').classList.remove('active');renderPalette()};$('palette').append(b)})}
+function updateStats(){let n=0,c=0,h=0;grid.flat().forEach(t=>{if(t){n++;if(t==='coin')c++;if(t==='spike'||t==='lava')h++}});$('tileCount').textContent=n;$('coinCount').textContent=c;$('hazardCount').textContent=h;$('sizeLabel').textContent=width+' × '+height}
+function setMode(next){mode=next;const play=next==='play';$('editorBtn').classList.toggle('active',!play);$('playBtn').classList.toggle('active',play);$('playBtn').textContent=play?'↻ Restart test':'▶ Play test';$('helpText').textContent=play?'Play test: move with A/D or arrow keys, jump with W/↑/Space. Press Escape to edit.':'Editor: click and drag to place tiles. Select Play test to try your level.';if(play){player={x:spawn.x*TILE,y:spawn.y*TILE,w:24,h:29,vx:0,vy:0,onGround:false,coins:0};collected.clear();cameraX=0;$('status').textContent='Play test started.';requestAnimationFrame(loop)}else{$('status').textContent='Editor mode.';cameraX=0}draw()}
+function solidAt(px,py){const x=Math.floor(px/TILE),y=Math.floor(py/TILE);if(x<0||x>=width||y>=height)return true;if(y<0)return false;return ['ground','brick','question','stone','pipe'].includes(grid[y][x])}
+function loop(){if(mode!=='play'||!player)return;const p=player;const left=keys.ArrowLeft||keys.a||keys.A,right=keys.ArrowRight||keys.d||keys.D,jump=keys.ArrowUp||keys.w||keys.W||keys[' '];p.vx=(right?3.2:0)-(left?3.2:0);if(jump&&p.onGround){p.vy=-10.5;p.onGround=false}
+p.vy=Math.min(p.vy+.48,12);p.x+=p.vx;if(p.vx>0&&(solidAt(p.x+p.w,p.y+4)||solidAt(p.x+p.w,p.y+p.h-3)))p.x=Math.floor((p.x+p.w)/TILE)*TILE-p.w-1;if(p.vx<0&&(solidAt(p.x,p.y+4)||solidAt(p.x,p.y+p.h-3)))p.x=(Math.floor(p.x/TILE)+1)*TILE+1;
+p.y+=p.vy;p.onGround=false;if(p.vy>=0&&(solidAt(p.x+3,p.y+p.h)||solidAt(p.x+p.w-3,p.y+p.h))){p.y=Math.floor((p.y+p.h)/TILE)*TILE-p.h;p.vy=0;p.onGround=true}else if(p.vy<0&&(solidAt(p.x+3,p.y)||solidAt(p.x+p.w-3,p.y))){p.y=(Math.floor(p.y/TILE)+1)*TILE;p.vy=0}
+for(let y=0;y<height;y++)for(let x=0;x<width;x++){const id=grid[y][x],hit=p.x+p.w>x*TILE&&p.x<(x+1)*TILE&&p.y+p.h>y*TILE&&p.y<(y+1)*TILE;if(!hit)continue;if(id==='coin'&&!collected.has(x+','+y)){collected.add(x+','+y);p.coins++;$('status').textContent='Coins collected: '+p.coins}if(id==='spike'||id==='lava'){p.x=spawn.x*TILE;p.y=spawn.y*TILE;p.vx=0;p.vy=0;$('status').textContent='Ouch! Back to the start.'}}
+if(p.y>height*TILE+100){p.x=spawn.x*TILE;p.y=spawn.y*TILE;p.vy=0}
+cameraX=Math.max(0,Math.min(width*TILE-canvas.width,p.x-canvas.width*.35));draw();requestAnimationFrame(loop)}
+window.addEventListener('keydown',e=>{keys[e.key]=true;if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();if(e.key==='Escape'&&mode==='play')setMode('editor');if((e.key==='r'||e.key==='R')&&mode==='play')setMode('play')});
+window.addEventListener('keyup',e=>keys[e.key]=false);
+$('brushBtn').onclick=()=>{tool='brush';$('brushBtn').classList.add('active');$('eraseBtn').classList.remove('active');$('spawnBtn').classList.remove('active')};
+$('eraseBtn').onclick=()=>{tool='erase';$('eraseBtn').classList.add('active');$('brushBtn').classList.remove('active');$('spawnBtn').classList.remove('active')};
+$('spawnBtn').onclick=()=>{tool='spawn';$('spawnBtn').classList.add('active');$('brushBtn').classList.remove('active');$('eraseBtn').classList.remove('active');$('status').textContent='Click a tile to move the player start.'};
+$('editorBtn').onclick=()=>setMode('editor');$('playBtn').onclick=()=>setMode('play');
+function data(){return{version:1,name:$('levelName').value,width,height,spawn,grid}}
+function apply(d){if(!d||!Array.isArray(d.grid)||!Number.isInteger(d.width)||!Number.isInteger(d.height)||d.width<1||d.height<1||d.width>100||d.height>60||d.grid.length!==d.height||d.grid.some(r=>!Array.isArray(r)||r.length!==d.width))throw Error('Invalid level file');width=d.width;height=d.height;grid=d.grid.map(r=>r.map(t=>definitions.some(x=>x.id===t)?t:null));spawn=d.spawn||{x:2,y:height-3};$('levelName').value=d.name||'Imported Level';$('levelWidth').value=width;$('levelHeight').value=height;canvas.width=width*TILE;canvas.height=height*TILE;draw();updateStats()}
+$('saveBtn').onclick=()=>{localStorage.setItem('tilesmith-level',JSON.stringify(data()));$('status').textContent='Level saved in this browser.'};
+$('loadBtn').onclick=()=>{try{const s=localStorage.getItem('tilesmith-level');if(!s)throw Error('No saved level found');apply(JSON.parse(s));$('status').textContent='Saved level loaded.'}catch(e){$('status').textContent=e.message}};
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(data(),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(($('levelName').value||'level').replace(/[^a-z0-9-_]+/gi,'-'))+'.json';a.click();URL.revokeObjectURL(a.href);$('status').textContent='Level JSON exported.'};
+$('importInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{apply(JSON.parse(await f.text()));$('status').textContent='Level imported.'}catch(err){$('status').textContent='Import failed: '+err.message}e.target.value=''};
+$('clearBtn').onclick=()=>{if(confirm('Clear every tile in this level?')){grid=blank(width,height);draw();updateStats();$('status').textContent='Level cleared.'}};
+$('resetBtn').onclick=()=>{if(confirm('Start a new example level?')){width=30;height=18;canvas.width=960;canvas.height=576;$('levelWidth').value=30;$('levelHeight').value=18;$('levelName').value='My First Level';init();setMode('editor')}};
+$('resizeBtn').onclick=()=>{const w=Math.max(12,Math.min(60,Number($('levelWidth').value)||30)),h=Math.max(10,Math.min(30,Number($('levelHeight').value)||18)),next=blank(w,h);for(let y=0;y<Math.min(h,height);y++)for(let x=0;x<Math.min(w,width);x++)next[y][x]=grid[y][x];width=w;height=h;grid=next;spawn={x:Math.min(spawn.x,w-1),y:Math.min(spawn.y,h-1)};canvas.width=w*TILE;canvas.height=h*TILE;draw();updateStats();$('status').textContent='Grid resized.'};
+renderPalette();init();
+})();
+</script>
+</body></html>

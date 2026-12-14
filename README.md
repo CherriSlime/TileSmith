@@ -1,28 +1,45 @@
 # TileSmith
 
-TileSmith is a browser-based, Mario Maker-style 2D platformer level editor and play-test prototype. It is built with plain HTML, CSS, and JavaScript; no build step or package installation is required.
-
-## Play online
-
-After GitHub Pages is enabled and the deployment workflow succeeds, the game is available at:
-
-https://cherrislime.github.io/TileSmith/
+TileSmith is a browser-based, Mario Maker-style 2D platformer course editor and play-test game. It uses plain HTML, CSS, and JavaScript; no build step or package installation is required.
 
 ## Run locally
 
-Open `index.html` in a modern browser.
+Open `index.html` in a modern browser. Courses and the course library are stored in that browser's local storage.
 
-## Publish with GitHub Pages
+## Play online
 
-This repository includes a GitHub Actions workflow at `.github/workflows/pages.yml`. It deploys the repository root whenever a commit is pushed to `main`, and can also be run manually from the Actions tab.
+The intended GitHub Pages URL is:
 
-If Pages has not been enabled for the repository yet, open **Settings → Pages** and set the build/deployment source to **GitHub Actions**. The workflow then publishes the static site.
+https://cherrislime.github.io/TileSmith/
+
+The page is available only after GitHub Pages is enabled and the Actions deployment succeeds. Check the repository's Actions tab for the latest deployment status.
+
+## Editor features
+
+- Paint, erase, flood-fill, pick existing tiles, and stamp rectangular areas.
+- Course lengths: 60, 100, or 160 columns.
+- Day, dusk, and night backgrounds.
+- Check course for a Start marker and Goal flag.
+- Save up to eight named courses in the local course library.
+- Export and import share codes to move courses between browsers.
+
+## Tiles and objects
+
+- Terrain: Ground, Brick, Surprise Block, Steel, Plank, and Crumble.
+- Hazards and pickups: Spikes, Water, Coin, Spring, and Mushroom power-up.
+- Course objects: Start, Goal, and Checkpoint.
+- Enemies: Slime, Bat, and Turtle.
 
 ## Controls
 
-- Editor: select a tile and click/drag to paint.
-- Right-click: erase a tile.
-- Play test: move with A/D or arrow keys; jump with W, Up, or Space.
-- Escape: return to the editor; R: restart the play test.
+- Move: A/D or Left/Right arrows.
+- Jump: W, Up, or Space.
+- Run: Shift or X.
+- Restart play-test: R.
+- Return to editor: Escape.
+- Scroll the editor: A/D, arrow keys, the slider, or Shift + mouse wheel.
+- Right-click or choose Erase to remove tiles.
 
-Levels can be saved in the current browser or exported/imported as JSON.
+## Publish with GitHub Pages
+
+The workflow in `.github/workflows/pages.yml` deploys the repository root when a commit is pushed to `main`. In repository Settings → Pages, choose GitHub Actions as the deployment source if it is not already configured.

@@ -101,6 +101,7 @@ textarea{width:100%;min-height:92px;font:12px/1.4 ui-monospace,Menlo,Consolas,mo
         <button id="toolErase" class="btn" type="button" aria-pressed="false">Erase</button>
         <button id="toolFill" class="btn" type="button" aria-pressed="false">Fill</button>
         <button id="toolPicker" class="btn" type="button" aria-pressed="false">Picker</button>
+        <button id="toolRect" class="btn" type="button" aria-pressed="false">Rectangle</button>
       </span>
       <label class="sel editonly" for="selLen">Length
         <select id="selLen">
@@ -436,7 +437,7 @@ function resize(newCols){
 }
 
 /* ---------- editor ---------- */
-let painting=false, eraseStroke=false, lastCell=null, hover=null;
+let painting=false, eraseStroke=false, lastCell=null, hover=null, rectStart=null;
 function setStatus(s){ $('status').textContent=s; }
 function syncSlider(){
   const max=Math.max(0,cols*TS-VW);
@@ -453,6 +454,7 @@ function paintAt(tx,ty){
   if(tx<0||tx>=cols||ty<0||ty>=ROWS) return;
   if(tool==='fill'){floodFill(tx,ty,eraseStroke?0:cur);return;}
   if(tool==='picker'){cur=grid[ty*cols+tx]||T.GROUND;tool='draw';refreshTools();setStatus('Picked '+tileName(cur)+'.');return;}
+  if(tool==='rect')return;
   const id=eraseStroke?0:cur, i=ty*cols+tx;
   if(grid[i]===id) return;
   if(id===T.START||id===T.GOAL){ for(let k=0;k<grid.length;k++) if(grid[k]===id) grid[k]=0; }
@@ -483,6 +485,7 @@ canvas.addEventListener('pointerdown',e=>{
   eraseStroke=(e.button===2)||tool==='erase';
   const c=cellFromEvent(e); hover=c;
   if(tool==='fill'||tool==='picker'){paintAt(c.tx,c.ty);return;}
+  if(tool==='rect'){rectStart=c;painting=true;return;}
   painting=true; paintAt(c.tx,c.ty); lastCell=c;
 });
 canvas.addEventListener('pointermove',e=>{
@@ -494,7 +497,7 @@ canvas.addEventListener('pointermove',e=>{
     line(lastCell||c,c); lastCell=c;
   }
 });
-function endPaint(){ painting=false; lastCell=null; }
+function endPaint(){if(painting&&rectStart&&hover){const x0=Math.min(rectStart.tx,hover.tx),x1=Math.max(rectStart.tx,hover.tx),y0=Math.min(rectStart.ty,hover.ty),y1=Math.max(rectStart.ty,hover.ty);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)paintAt(x,y);}painting=false;lastCell=null;rectStart=null;}
 canvas.addEventListener('pointerup',endPaint);
 canvas.addEventListener('pointercancel',endPaint);
 canvas.addEventListener('pointerleave',()=>{ if(!painting) hover=null; });
@@ -531,6 +534,7 @@ function refreshTools(){
   $('toolErase').setAttribute('aria-pressed',String(tool==='erase'));
   $('toolFill').setAttribute('aria-pressed',String(tool==='fill'));
   $('toolPicker').setAttribute('aria-pressed',String(tool==='picker'));
+  $('toolRect').setAttribute('aria-pressed',String(tool==='rect'));
 }
 
 /* ---------- physics ---------- */
@@ -897,6 +901,7 @@ $('toolDraw').addEventListener('click',()=>{ tool='draw'; refreshTools(); });
 $('toolErase').addEventListener('click',()=>{ tool='erase'; refreshTools(); });
 $('toolFill').addEventListener('click',()=>{ tool='fill'; refreshTools(); });
 $('toolPicker').addEventListener('click',()=>{ tool='picker'; refreshTools(); });
+$('toolRect').addEventListener('click',()=>{ tool='rect'; refreshTools(); });
 $('btnValidate').addEventListener('click',()=>{const a=grid.indexOf(T.START),b=grid.indexOf(T.GOAL);const n=grid.filter(v=>v===T.COIN).length;const issues=[];if(a<0)issues.push('missing Start');if(b<0)issues.push('missing Goal');if(a>=0&&b>=0&&b<=a)issues.push('Goal should be right of Start');setStatus(issues.length?'Course check: '+issues.join('; ')+'.':'Course check passed: '+n+' coins. Play-test the route to confirm it is beatable.');});
 $('selLen').addEventListener('change',e=>resize(Number(e.target.value)));
 $('selTheme').addEventListener('change',e=>{ theme=e.target.value; scheduleSave(); });

@@ -136,7 +136,8 @@ textarea{width:100%;min-height:92px;font:12px/1.4 ui-monospace,Menlo,Consolas,mo
     <p id="hint" class="hint"></p>
   </section>
 
-  <details class="panel">
+  <section class="panel editonly" aria-label="Course library"><strong>Course library</strong><p class="hint">Save up to 8 named courses in this browser. Slots stay on this device.</p><div class="row"><input id="slotName" maxlength="28" placeholder="Course name" aria-label="Course name" style="min-height:40px;flex:1;min-width:140px;padding:8px;border:1.5px solid var(--line);border-radius:7px;background:var(--chip);color:var(--ink)"><button id="saveSlot" class="btn" type="button">Save course</button></div><div id="slotList" class="row"></div></section>
+<details class="panel">
     <summary>Share or load a course</summary>
     <p class="hint">Copy the code to keep or send a course. Paste a code and load it to play someone else's.</p>
     <textarea id="code" spellcheck="false" aria-label="Course code"></textarea>
@@ -446,8 +447,12 @@ function syncSlider(){
 function setCam(v){
   editCam=Math.max(0,Math.min(Math.max(0,cols*TS-VW),v)); syncSlider();
 }
+function tileName(id){const n={0:'Empty',1:'Ground',2:'Brick',3:'Surprise',4:'Steel',5:'Spikes',6:'Coin',7:'Spring',8:'Goal',9:'Start',10:'Slime',11:'Bat',12:'Plank',13:'Used block',14:'Checkpoint',15:'Water',16:'Crumble',17:'Mushroom',18:'Turtle'};return n[id]||'Tile';}
+function floodFill(x,y,replacement){const target=grid[y*cols+x];if(target===replacement)return;const q=[[x,y]],seen=new Set();while(q.length){const p=q.pop(),a=p[0],b=p[1],i=b*cols+a;if(a<0||a>=cols||b<0||b>=ROWS||seen.has(i)||grid[i]!==target)continue;seen.add(i);grid[i]=replacement;q.push([a+1,b],[a-1,b],[a,b+1],[a,b-1]);}setCleared(false);scheduleSave();}
 function paintAt(tx,ty){
   if(tx<0||tx>=cols||ty<0||ty>=ROWS) return;
+  if(tool==='fill'){floodFill(tx,ty,eraseStroke?0:cur);return;}
+  if(tool==='picker'){cur=grid[ty*cols+tx]||T.GROUND;tool='draw';refreshTools();setStatus('Picked '+tileName(cur)+'.');return;}
   const id=eraseStroke?0:cur, i=ty*cols+tx;
   if(grid[i]===id) return;
   if(id===T.START||id===T.GOAL){ for(let k=0;k<grid.length;k++) if(grid[k]===id) grid[k]=0; }
@@ -950,4 +955,13 @@ requestAnimationFrame(frame);
 })();
 </script>
 
+<script>
+(function(){
+const $=id=>document.getElementById(id), storageKey='tilesmith.library.v1';
+function read(){try{return JSON.parse(localStorage.getItem(storageKey)||'[]')}catch(e){return[]}}
+function renderSlots(){const host=$('slotList');host.replaceChildren();read().forEach((item,index)=>{const wrap=document.createElement('div');wrap.className='row';wrap.style.cssText='border:1px solid var(--line);border-radius:8px;padding:6px 8px;gap:6px';const label=document.createElement('strong');label.textContent=item.name;const load=document.createElement('button');load.className='btn';load.textContent='Load';load.onclick=()=>{$('code').value=item.code;$('btnImport').click()};const del=document.createElement('button');del.className='btn';del.textContent='Delete';del.onclick=()=>{const list=read();list.splice(index,1);localStorage.setItem(storageKey,JSON.stringify(list));renderSlots()};wrap.append(label,load,del);host.append(wrap)})}
+$('saveSlot').addEventListener('click',()=>{$('btnExport').click();setTimeout(()=>{const code=$('code').value.trim();if(!code)return;const name=$('slotName').value.trim()||'Untitled course';const list=read();list.unshift({name,code});localStorage.setItem(storageKey,JSON.stringify(list.slice(0,8)));$('slotName').value='';renderSlots();$('status').textContent='Saved “'+name+'” to this browser.'},80)});
+renderSlots();
+})();
+</script>
 </body></html>
